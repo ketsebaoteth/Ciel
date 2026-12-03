@@ -8,11 +8,11 @@ Item {
     parent: root.Window.window ? root.Window.window.contentItem : null
     anchors.fill: parent
 
-    property string position: "bottom" // "bottom", "top", "top-left", "top-right", "bottom-left", "bottom-right"
+    property string position: "bottom"
     property int duration: 2200
     property real margin: 20
     property real maxWidth: 460
-    property real topOffset: 56 // accounts for titlebar/toolbar height when placed at the top
+    property real topOffset: 56
     property int zIndex: 100001
     property int elideMode: Text.ElideMiddle
 
@@ -25,9 +25,9 @@ Item {
 
     Behavior on openProgress {
         CielSpring {
-            damping: 0.35
+            damping: 0.38
             spring: 5.5
-            mass: 0.9
+            mass: 2.0
             epsilon: 0.001
         }
     }
@@ -47,7 +47,6 @@ Item {
         if (customPosition !== undefined)
             root.position = customPosition;
         autoCloseTimer.interval = customDuration !== undefined ? customDuration : root.duration;
-
         root.isOpen = true;
         autoCloseTimer.restart();
     }
@@ -65,28 +64,28 @@ Item {
 
         readonly property real availableWidth: root.width - (root.margin * 2)
         readonly property real effectiveMaxWidth: Math.min(availableWidth, root.maxWidth)
-        readonly property real contentWidth: prefixText.implicitWidth
-            + (subTextItem.visible ? (6 + subTextItem.implicitWidth) : 0)
+        readonly property real contentWidth: prefixText.implicitWidth + (subTextItem.visible ? (6 + subTextItem.implicitWidth) : 0)
 
         width: Math.max(80, Math.min(effectiveMaxWidth, contentWidth + 28))
         height: Math.max(prefixText.implicitHeight, subTextItem.implicitHeight) + 16
 
-        // Horizontal alignment
         x: {
-            if (root.isLeft) return root.margin;
-            if (root.isRight) return root.width - width - root.margin;
+            if (root.isLeft)
+                return root.margin;
+            if (root.isRight)
+                return root.width - width - root.margin;
             return (root.width - width) / 2;
         }
 
-        // Target Y + spring slide offset (slides up from bottom, or down from top)
-        readonly property real targetY: root.isTop
-            ? root.topOffset
-            : (root.height - height - root.margin)
-        readonly property real slideOffset: (1.0 - root.openProgress) * (root.isTop ? -14 : 14)
+        readonly property real targetY: root.isTop ? root.topOffset : (root.height - height - root.margin)
+        readonly property real startOffset: root.isTop ? -24 : 24
 
-        y: targetY + slideOffset
-        scale: 0.94 + (root.openProgress * 0.06)
-        opacity: Math.max(0.0, Math.min(1.0, root.openProgress))
+        // Because openProgress overshoots 1.0, this y calculation naturally overshoots the target
+        y: targetY + (1.0 - root.openProgress) * startOffset
+
+        scale: 0.9 + (root.openProgress * 0.2)
+
+        opacity: Math.max(0.0, Math.min(1.0, root.openProgress * 1.5))
 
         CielSquircle {
             anchors.fill: parent
@@ -127,4 +126,3 @@ Item {
         }
     }
 }
-

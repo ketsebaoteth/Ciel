@@ -18,8 +18,8 @@ Item {
     property int quickSidebarMaxWidth: 300
 
     property bool editingPath: false
-    FolderCustomizationPage{
-      id: folderCustPage
+    FolderCustomizationPage {
+        id: folderCustPage
     }
 
     Keys.onPressed: function (event) {
@@ -382,6 +382,7 @@ Item {
 
                     Text {
                         text: "Quick Access"
+                        color: Theme.textPrimary
                         font.pixelSize: 12
                         font.weight: Font.Medium
                     }
@@ -459,6 +460,7 @@ Item {
                     }
                     Text {
                         text: "Bookmarks"
+                        color: Theme.textPrimary
                         font.pixelSize: 12
                         font.weight: Font.Medium
                     }
@@ -497,6 +499,7 @@ Item {
 
                                 CielMenuItem {
                                     text: "Copy Path"
+
                                     onTriggered: {
                                         TabManager.setClipboardText(modelData.path);
                                         bookmarkContextMenu.close();
@@ -1014,7 +1017,7 @@ Item {
                                             anchors.margins: 8
                                             color: isSelected ? "#b4e2fa" : gridHover.hovered ? Theme.background : Theme.surface
                                             borderWidth: 2
-                                            borderColor: isFocused ? "#64c5fa" : "white"
+                                            borderColor: isFocused ? "#64c5fa" : "transparent"
 
                                             HoverHandler {
                                                 id: gridHover
@@ -1108,6 +1111,7 @@ Item {
                                                         FileListModel.handleSelection(index, 0);
                                                     }
                                                     emptySpaceContextMenu.close();
+                                                    fileContextMenu.selectedPath = TabManager.currentPath + "/" + model.name;
                                                     fileContextMenu.popup(mouse.x, mouse.y, this);
                                                 }
                                             }
@@ -1282,6 +1286,7 @@ Item {
 
         contentWidth: 400
         contentHeight: 165
+        contentPadding: 20
         onOpened: {
             Qt.callLater(function () {
                 newFolderNameInput.inputField.forceActiveFocus();
@@ -1292,8 +1297,7 @@ Item {
             newFolderNameInput.text = "";
         }
         ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 24
+            width: createFilePopup.contentWidth - createFilePopup.contentPadding * 2
             spacing: 16
 
             ColumnLayout {
@@ -1365,8 +1369,15 @@ Item {
         CielMenuItem {
             text: "Copy Path"
             shortcut: "Ctrl+Shift+C"
+            CielToast {
+                id: copyToast
+                position: "bottom-right"
+                duration: 2500
+            }
             onTriggered: {
-                TabManager.setClipboardText(TabManager.currentPath);
+                var path = TabManager.currentPath;
+                TabManager.setClipboardText(path);
+                copyToast.show("Path copied:", path);
                 emptySpaceContextMenu.close();
             }
         }
@@ -1453,6 +1464,7 @@ Item {
     CielContextMenu {
         id: fileContextMenu
         property bool bookmarkBtn: true
+        property string selectedPath: ""
         CielMenuItem {
             text: "Open"
             onTriggered: {
@@ -1513,12 +1525,12 @@ Item {
         }
         CielMenuSeparator {}
 
-        CielMenuItem{
-          text: "Customize"
-          onTriggered: {
-            folderCustPage.open();
-            fileContextMenu.close();
-          }
+        CielMenuItem {
+            text: "Customize"
+            onTriggered: {
+                folderCustPage.open();
+                fileContextMenu.close();
+            }
         }
         CielMenuItem {
             text: "Rename"
@@ -1533,7 +1545,49 @@ Item {
             text: "Bookmark"
             icon: "bookmark"
             shortcut: "Ctrl+B"
+            function generateSafeBookmarkName(path) {
+                if (!path || path === "/")
+                    return "Root";
+                var cleanPath = path.replace(/\/+$/, "");
+                var parts = cleanPath.split("/");
+                var baseName = parts[parts.length - 1];
+                if (!baseName)
+                    baseName = "Folder";
+                var list = BookmarkManager.bookmarks;
+                if (!list)
+                    return baseName;
+
+                var pathExists = false;
+                var existingNames = [];
+
+                for (var i = 0; i < list.length; i++) {
+                    if (list[i].path === path) {
+                        pathExists = true;
+                    }
+                    existingNames.push(list[i].name);
+                }
+
+                if (pathExists)
+                    return baseName;
+
+                var finalName = baseName;
+                var counter = 2;
+
+                while (existingNames.indexOf(finalName) !== -1) {
+                    finalName = baseName + " (" + counter + ")";
+                    counter++;
+                }
+
+                return finalName;
+            }
             onTriggered: {
+                var path = fileContextMenu.selectedPath;
+
+                var name = generateSafeBookmarkName(path);
+
+                bookmarkpopup.bookmarkPath = path;
+                bookmarkpopup.bookmarkName = name;
+                bookmarkpopup.open();
                 fileContextMenu.close();
             }
         }
@@ -1794,14 +1848,15 @@ Item {
 
         contentWidth: 400
         contentHeight: 180
+        contentPadding: 20
 
         onOpened: {
             fileCreatedName.forceActiveFocus();
         }
 
         ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 24
+            width: createFilePopup.contentWidth - createFilePopup.contentPadding * 2
+
             spacing: 16
 
             ColumnLayout {
