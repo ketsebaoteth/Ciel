@@ -690,7 +690,7 @@ PopupWindow {
                             anchors.right: parent.right
                             height: 48
                             radius: 16
-                            color: modelData.active ? Theme.accent : (tileMouse.containsMouse ? Theme.surfaceHover : Qt.alpha(Theme.surfaceHover, 0.85))
+                            color: modelData.active ? Theme.accent : (tileMouse.containsMouse ? Theme.surfaceHover : Theme.surfaceHover)
                             borderWidth: 0
                         }
 

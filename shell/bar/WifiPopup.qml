@@ -618,7 +618,7 @@ PopupWindow {
                         width: networkListView.width
                         height: 36
                         radius: Theme.metrics.radiusSm
-                        color: rowMouse.containsMouse ? Theme.surfaceHover : "transparent"
+                        color: rowMouse.containsMouse ? Theme.surfaceHover : Theme.surface
 
                         property bool initialized: false
                         property bool isConnected: model.connected

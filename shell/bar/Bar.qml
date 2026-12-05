@@ -26,16 +26,67 @@ PanelWindow {
 
     anchors.top: true
     margins.top: 5
-    implicitWidth: content.implicitWidth + (paddingHorizontal * 2)
+    property bool barReady: false
+    implicitWidth: 1100
     implicitHeight: content.implicitHeight + (paddingVertical * 2)
     color: "transparent"
-
-    Behavior on implicitWidth {
+    property real pillTarget: content.implicitWidth + paddingHorizontal * 2
+    property real pillAnimated: 0
+    property bool contentVisible: false
+    onPillTargetChanged: {
+        if (barReady)
+            pillAnimated = pillTarget;
+    }
+    Timer {
+        id: fadeFallback
+        interval: 4000
+        onTriggered: bar.contentVisible = true
+    }
+    Timer {
+        id: fadeDelay
+        interval: 5
+        repeat: false
+        onTriggered: bar.contentVisible = true
+    }
+    mask: Region {
+        item: barBackground
+    }
+    Behavior on pillAnimated {
+        enabled: bar.barReady
         SpringAnimation {
-            spring: 2.5
-            damping: 0.22
-            mass: 1.0
-            epsilon: 0.5
+            id: pillSpring
+            spring: 2.8
+            damping: 0.4
+            mass: 2.0
+            epsilon: 0.4
+            onRunningChanged: {
+                if (!running && bar.barReady && !bar.contentVisible)
+                    fadeDelay.restart();
+            }
+        }
+    }
+    Item {
+        id: barBackground
+        height: parent.height
+        width: Math.round(bar.pillAnimated)
+        x: Math.round((bar.width - width) / 2)
+        CielSquircle {
+            anchors.fill: parent
+            radius: parent.height
+            color: Theme.surface
+            borderColor: Theme.surfaceHover
+            borderWidth: 1
+        }
+    }
+
+    Timer {
+        id: readyTimer
+        interval: 50
+        repeat: false
+        onTriggered: {
+            bar.barReady = true;
+            bar.pillAnimated = bar.pillTarget;
+            fadeFallback.start();
         }
     }
 
@@ -103,6 +154,7 @@ PanelWindow {
             });
         }
         bar.syncWorkspaces(initialWorkspaces);
+        readyTimer.running = true;
     }
 
     function formatDuration(s) {
@@ -449,19 +501,20 @@ PanelWindow {
         }
     }
 
-    CielSquircle {
-        anchors.fill: parent
-        radius: parent.height
-        color: Theme.surface
-        borderColor: Theme.surfaceHover
-        borderWidth: 1
-    }
-
     Row {
         id: content
+        opacity: bar.contentVisible ? 1 : 0
 
-        anchors.centerIn: parent
-        spacing: Theme.metrics.spacingSm
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 220
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.horizontalCenter: barBackground.horizontalCenter
+        spacing: 10
 
         WinButton {
             id: winButton
@@ -660,6 +713,9 @@ PanelWindow {
             }
         }
 
+        Separator {
+          anchors.verticalCenter: parent.verticalCenter
+        }
         WifiButton {
             id: wifiButton
             anchors.verticalCenter: parent.verticalCenter
@@ -671,9 +727,6 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
         }
 
-        Separator {
-            anchors.verticalCenter: parent.verticalCenter
-        }
 
         Row {
             id: traySection
@@ -686,6 +739,7 @@ PanelWindow {
 
                 delegate: Item {
                     id: trayIconItem
+                    visible: trayItem && trayItem.id !== "nm-applet"
 
                     required property var modelData
                     property var trayItem: modelData
@@ -795,10 +849,10 @@ PanelWindow {
             onClicked: mouse => recordPopup.toggle()
         }
 
-        Separator {
-            anchors.verticalCenter: parent.verticalCenter
-            visible: clipboardChip.active || recordChip.active
-        }
+        // Separator {
+        //     anchors.verticalCenter: parent.verticalCenter
+        //     visible: clipboardChip.active || recordChip.active
+        // }
 
         ControlsButton {
             id: controlsButton

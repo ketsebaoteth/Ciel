@@ -117,13 +117,22 @@ Rectangle {
                 id: percentText
                 anchors.centerIn: parent
                 text: String(root.percentage)
-                color: "#FFFFFF"
+
+                property bool overFill: (fillBar.x + fillBar.width) > (x + width * 0.65)
+                color: overFill ? "#FFFFFF" : Theme.text
                 font.pixelSize: root.percentage === 100 ? 9.5 : 10.5
                 font.bold: true
                 renderType: Text.NativeRendering
 
                 scale: root.isCharging ? 0.0 : 1.0
                 opacity: root.isCharging ? 0.0 : 1.0
+
+                Behavior on color {
+                    ColorAnimation {
+                        duration: 180
+                        easing.type: Easing.OutQuad
+                    }
+                }
 
                 Behavior on scale {
                     SpringAnimation {
@@ -145,7 +154,7 @@ Rectangle {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: 1.5
                 active: root.isCharging
-                color: "#FFFFFF"
+                color: percentText.overFill ? "#FFFFFF" : Theme.text
             }
         }
 
